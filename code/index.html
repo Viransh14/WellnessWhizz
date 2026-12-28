@@ -5,10 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WellnessWhiz - AI Public Health Assistant (Fixed)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./ui.css">
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #f0f7f7; background-image: radial-gradient(circle at 100% 0, rgba(118, 209, 215, 0.2) 0%, transparent 30%), radial-gradient(circle at 0 100%, rgba(100, 160, 255, 0.2) 0%, transparent 30%); min-height: 100vh; padding: 0.5rem; }
         .glass-container { background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border: 1px solid rgba(209, 213, 219, 0.3); }
@@ -84,7 +81,7 @@
             </div>
 
             <form id="chat-form" class="flex items-center space-x-3 pt-2">
-                <input type="text" id="user-input" placeholder="Select a category to begin..." class="flex-1 w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300 bg-white/80" autocomplete="off">
+                <input type="text" maxlength="2000" id="user-input" placeholder="Select a category to begin..." class="flex-1 w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300 bg-white/80" autocomplete="off">
                 <button type="button" id="mic-btn" class="bg-white text-gray-700 rounded-xl p-3 font-semibold hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all transform hover:scale-105 active:scale-95 disabled:opacity-50">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-mic"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
                 </button>
@@ -93,16 +90,12 @@
                 </button>
             </form>
 
-            <p class="text-xs text-gray-500 mt-3 text-center"><span class="font-bold">Disclaimer:</span> WellnessWhiz is an AI assistant and not a substitute for professional medical advice.</p>
+            <p class="text-xs text-gray-500 mt-3 text-center"><span class="font-bold">Disclaimer:</span> Educational only, not medical advice. Do not enter identifying or sensitive medical information; AI requests are sent to Google when configured.</p>
         </footer>
     </div>
 
     <script>
-        // ---------- Configuration ----------
-        // Your Google Generative API key (provided). Note: exposing an API key in client-side code is fine for prototyping but not for production.
-        const API_KEY = "AIzaSyCMocg3np0McjnpXE35PKobdEp71fxHWOg";
-        const MODEL_NAME = "gemini-2.0-flash"; // use a supported model name
-
+        // AI requests go only to the same-origin backend.
         // ---------- UI elements ----------
         const chatContainer = document.getElementById('chat-container');
         const chatForm = document.getElementById('chat-form');
@@ -235,82 +228,22 @@
             conversationHistory.push({ role: 'user', parts: [{ text: userQuery }] });
             renderConversation();
 
-            // Build system instruction + user content using the documented 'contents[].parts[].text' format
-            const basePrompt = `SYSTEM PROMPT: You are \"WellnessWhiz\", an AI Public Health Assistant for users in India. Rules:\n1. Be helpful, empathetic, and reassuring.\n2. Explain medical concepts in simple terms.\n3. End every response with this exact disclaimer: "**Disclaimer**: This information is for educational purposes only. Consult with a qualified healthcare professional for any medical advice, diagnosis, or treatment."\n4. Do NOT provide a specific medical diagnosis or prescribe medication.`;
-
-            let instructedQuery = '';
-
-            switch (currentMode) {
-                case 'symptoms':
-                    instructedQuery = `YOUR CURRENT TASK: Act as a symptom analyzer. Provide potential general health areas that might be related. Strongly recommend consulting a doctor. USER'S SYMPTOMS: "${userQuery}"`;
-                    break;
-                case 'drug':
-                    instructedQuery = `YOUR CURRENT TASK: Summarize the drug's purpose, warnings, and common Indian brand names if known. USER'S QUERY: "${userQuery}"`;
-                    break;
-                case 'disease':
-                    instructedQuery = `YOUR CURRENT TASK: Summarize key information about the disease and high-level statistics where appropriate. USER'S QUERY: "${userQuery}"`;
-                    break;
-                case 'firstaid':
-                    instructedQuery = `YOUR CURRENT TASK: Provide simple step-by-step first-aid instructions and clearly state when to seek professional help. USER'S SITUATION: "${userQuery}"`;
-                    break;
-                case 'findDoctor':
-                    instructedQuery = `YOUR CURRENT TASK: Provide a clear list of nearby doctors/clinics for the specialty & location provided. If you cannot find exact matches, be explicit about that. USER'S QUERY: "${userQuery}"`;
-                    break;
-                case 'meal':
-                    instructedQuery = `YOUR CURRENT TASK: Suggest 2-3 simple, healthy meal ideas using the provided ingredients. USER'S INGREDIENTS: "${userQuery}"`;
-                    break;
-                case 'emotionalsupport':
-                    instructedQuery = `YOUR CURRENT TASK: Provide empathetic, supportive, non-clinical emotional support. USER'S FEELINGS: "${userQuery}"`;
-                    break;
-                default:
-                    instructedQuery = `Answer the user's general health question: "${userQuery}"`;
-                    break;
-            }
-
-            // Correct payload structure per the Gemini/Generative API docs: contents -> parts -> text
-            const payload = {
-                systemInstruction: { parts: [{ text: basePrompt }] },
-                contents: [{ parts: [{ text: instructedQuery }] }]
-            };
-
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${API_KEY}`;
-
             try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                if (location.protocol === 'file:') throw new Error('Start the local backend to use AI chat.');
+                const response = await fetch('/api/chat', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin', body: JSON.stringify({ mode: currentMode, message: userQuery }),
+                    signal: AbortSignal.timeout(25000)
                 });
-
                 if (!response.ok) {
-                    const errorText = await response.text();
-                    console.error('API Error Response:', errorText);
-                    throw new Error(`API error: ${response.status} ${response.statusText} - ${errorText}`);
+                    const messages = { 401: 'Sign in to the private chatbot.', 429: 'Usage limit reached. Please try later.', 503: 'AI chat is not configured.' };
+                    throw new Error(messages[response.status] || 'AI service is temporarily unavailable.');
                 }
-
                 const result = await response.json();
-                console.log('Gemini result:', result);
-
-                // Parse response: candidates[].content.parts[].text (join multiple parts if present)
-                let responseText = '';
-                if (result.candidates && result.candidates.length > 0) {
-                    responseText = result.candidates.map(cand => (cand.content && cand.content.parts ? cand.content.parts.map(p => p.text || '').join(' ') : '')).join('\n\n');
-                } else if (result.output) {
-                    // fallback for different SDK shapes
-                    responseText = result.output?.[0]?.text || JSON.stringify(result);
-                } else {
-                    responseText = 'No reply from the model.';
-                }
-
-                // Ensure the required disclaimer is present (the system instruction should make the model include it, but add it if missing)
-                const disclaimer = "\n\n**Disclaimer**: This information is for educational purposes only. Consult with a qualified healthcare professional for any medical advice, diagnosis, or treatment.";
-                if (!/Disclaimer/i.test(responseText)) responseText = responseText.trim() + disclaimer;
-
-                conversationHistory.push({ role: 'model', parts: [{ text: responseText }] });
-
+                if (typeof result.text !== 'string' || !result.text) throw new Error('AI service returned no reply.');
+                conversationHistory.push({ role: 'model', parts: [{ text: result.text }] });
             } catch (error) {
-                console.error('Error calling Gemini API:', error);
-                conversationHistory.push({ role: 'model', parts: [{ text: `I'm having trouble connecting to the AI service: ${error.message}` }] });
+                conversationHistory.push({ role: 'model', parts: [{ text: error.name === 'TimeoutError' ? 'AI service timed out.' : (error instanceof Error && ['Start the local backend to use AI chat.', 'Sign in to the private chatbot.', 'Usage limit reached. Please try later.', 'AI chat is not configured.', 'AI service is temporarily unavailable.', 'AI service returned no reply.'].includes(error.message) ? error.message : 'AI service is temporarily unavailable.') }] });
             } finally {
                 loadingIndicator.classList.add('hidden'); submitButton.disabled = false; userInput.disabled = false; featureBtns.forEach(b => b.disabled = false); micBtn.disabled = false;
                 renderConversation();
@@ -318,7 +251,7 @@
         }
 
         // ---------- Form submit ----------
-        chatForm.addEventListener('submit', (e) => { e.preventDefault(); const q = userInput.value.trim(); if (q) { userInput.value = ''; callGeminiAPI(q); } });
+        chatForm.addEventListener('submit', (e) => { e.preventDefault(); const q = userInput.value.trim(); if (q && !submitButton.disabled) { userInput.value = ''; callGeminiAPI(q); } });
 
         // ---------- Speech recognition (fixed isRecording usage) ----------
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -334,7 +267,7 @@
 
             recognition.onstart = () => { isRecording = true; micBtn.classList.add('recording'); userInput.placeholder = "Listening..."; };
             recognition.onend = () => { isRecording = false; micBtn.classList.remove('recording'); userInput.placeholder = placeholders[currentMode] || "Select a category to begin..."; };
-            recognition.onresult = (event) => { const transcript = event.results[0][0].transcript.trim(); userInput.value = transcript; if (transcript) { callGeminiAPI(transcript); } };
+            recognition.onresult = (event) => { const transcript = event.results[0][0].transcript.trim(); userInput.value = transcript; if (transcript && !submitButton.disabled) { callGeminiAPI(transcript); } };
             recognition.onerror = (event) => { console.error('Speech recognition error:', event.error); userInput.placeholder = "Mic error. Please try again."; };
         } else {
             console.log('Speech Recognition not supported in this browser.'); micBtn.style.display = 'none';
