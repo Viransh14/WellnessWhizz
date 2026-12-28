@@ -1,0 +1,12 @@
+{
+  "name": "wellnesswhizz",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "test": "node --test",
+    "scan:secrets": "node scripts/check-secrets.mjs"
+  }
+}

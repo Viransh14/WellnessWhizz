@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+node_modules/
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*service_account*.json
+credentials.json
